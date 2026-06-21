@@ -53,12 +53,12 @@
             <!-- Sidebar user panel (optional) -->
             <div class="user-panel mt-3 pb-3 mb-3 d-flex">
                 <div class="image">
-                    <div class="img-circle elevation-2 bg-secondary d-flex align-items-center justify-content-center text-white" style="width: 2.1rem; height: 2.1rem; font-size: 0.8rem; font-weight: bold;">
-                        AD
+                    <div class="img-circle elevation-2 bg-primary d-flex align-items-center justify-content-center text-white" style="width: 2.1rem; height: 2.1rem; font-size: 0.8rem; font-weight: bold;">
+                        {{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 2)) : 'VS' }}
                     </div>
                 </div>
                 <div class="info">
-                    <a href="#" class="d-block">Administrator</a>
+                    <a href="#" class="d-block">{{ auth()->check() ? auth()->user()->name : 'Visitante' }}</a>
                 </div>
             </div>
 
@@ -71,12 +71,24 @@
                             <p>Dashboard</p>
                         </a>
                     </li>
+                    @auth
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                            <i class="nav-icon fas fa-sign-out-alt text-danger"></i>
+                            <p>Logout</p>
+                        </a>
+                        <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+                            @csrf
+                        </form>
+                    </li>
+                    @else
                     <li class="nav-item">
                         <a href="/login" class="nav-link {{ request()->is('login') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-sign-in-alt"></i>
                             <p>Login Page</p>
                         </a>
                     </li>
+                    @endauth
                 </ul>
             </nav>
             <!-- /.sidebar-menu -->

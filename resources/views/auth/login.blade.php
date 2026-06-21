@@ -20,28 +20,52 @@
         <div class="card-body login-card-body rounded">
             <p class="login-box-msg">Sign in to start your session</p>
 
-            <form action="/dashboard" method="GET">
+            <!-- Session Status -->
+            @if (session('status'))
+                <div class="alert alert-success mb-3" role="alert">
+                    {{ session('status') }}
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('login') }}">
+                @csrf
+
+                <!-- Email Input -->
                 <div class="input-group mb-3">
-                    <input type="email" class="form-control" placeholder="Email" value="admin@lnxzero.dev" required>
+                    <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" placeholder="Email" value="{{ old('email', 'admin@lnxzero.dev') }}" required autofocus autocomplete="username">
                     <div class="input-group-append">
                         <div class="input-group-text">
                             <span class="fas fa-envelope text-primary"></span>
                         </div>
                     </div>
+                    @error('email')
+                        <span class="invalid-feedback" role="alert">
+                            <strong>{{ $message }}</strong>
+                        </span>
+                    @enderror
                 </div>
+
+                <!-- Password Input -->
                 <div class="input-group mb-3">
-                    <input type="password" class="form-control" placeholder="Password" value="password" required>
+                    <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="Password" required autocomplete="current-password">
                     <div class="input-group-append">
                         <div class="input-group-text">
                             <span class="fas fa-lock text-primary"></span>
                         </div>
                     </div>
+                    @error('password')
+                        <span class="invalid-feedback" role="alert">
+                            <strong>{{ $message }}</strong>
+                        </span>
+                    @enderror
                 </div>
+
+                <!-- Remember Me and Sign In Button -->
                 <div class="row">
                     <div class="col-8">
                         <div class="icheck-primary">
-                            <input type="checkbox" id="remember">
-                            <label for="remember" class="ml-1 text-muted">
+                            <input type="checkbox" id="remember_me" name="remember">
+                            <label for="remember_me" class="ml-1 text-muted">
                                 Remember Me
                             </label>
                         </div>
@@ -54,9 +78,16 @@
                 </div>
             </form>
 
-            <p class="mb-0 mt-3 text-center">
-                <a href="/dashboard" class="text-sm">Or enter directly as Guest</a>
-            </p>
+            @if (Route::has('password.request'))
+                <p class="mb-1 mt-3">
+                    <a href="{{ route('password.request') }}" class="text-sm">I forgot my password</a>
+                </p>
+            @endif
+            @if (Route::has('register'))
+                <p class="mb-0">
+                    <a href="{{ route('register') }}" class="text-sm">Register a new membership</a>
+                </p>
+            @endif
         </div>
         <!-- /.login-card-body -->
     </div>

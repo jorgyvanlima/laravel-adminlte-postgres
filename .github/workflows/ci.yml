@@ -1,0 +1,50 @@
+name: CI Security and Quality Scan
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  static-analysis:
+    name: PHP Quality & Security Check
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: pdo_pgsql, intl, zip, gd
+        coverage: none
+
+    - name: Copy .env
+      run: php -r "file_exists('.env') || copy('.env.example', '.env');"
+
+    - name: Install Dependencies
+      run: composer install --no-ansi --no-interaction --no-scripts --prefer-dist
+
+    - name: Run Larastan Analysis
+      run: vendor/bin/phpstan analyse --error-format=github
+
+    - name: Check Composer Vulnerabilities
+      run: composer audit
+
+  trufflehog:
+    name: Secrets Leak Scanning
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Run TruffleHog Scanner
+      uses: trufflesecurity/trufflehog-enterprise-github-action@main
+      with:
+        args: --base=main --head=HEAD --verbose
+      continue-on-error: true # Allow fallback if config is local/non-enterprise

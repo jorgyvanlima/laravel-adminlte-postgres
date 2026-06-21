@@ -1,0 +1,13 @@
+# fail2ban jail local template configuration
+# Copy this to /etc/fail2ban/jail.d/nginx-lnx-zero.local on your host system
+
+[nginx-badbots-zero]
+enabled  = true
+port     = http,https,8090,8443
+filter   = nginx-badbots-zero
+# Point this to the absolute path of Nginx access.log mapped on the host system
+logpath  = /var/log/nginx/*access.log
+maxretry = 3
+findtime = 600
+bantime  = 3600
+action   = iptables-multiport[name=nginx-badbots-zero, port="http,https,8090,8443", protocol=tcp]

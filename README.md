@@ -1,170 +1,171 @@
-# 🚀 LNX-Zero: Laravel, PostgreSQL & AdminLTE v3 Docker Template
+# 🚀 LNX-Zero: Template Docker Seguro de Alta Performance (Laravel, Postgres, PgBouncer, Nginx e AdminLTE)
 
-[![Laravel Version](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![Laravel Version](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![PostgreSQL Version](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![AdminLTE Version](https://img.shields.io/badge/AdminLTE-v3.2-orange?style=for-the-badge&logo=adminlte&logoColor=white)](https://adminlte.io)
+[![PgBouncer](https://img.shields.io/badge/PgBouncer-Pooler-green?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.pgbouncer.org)
+[![AdminLTE Version](https://img.shields.io/badge/AdminLTE-v4-orange?style=for-the-badge&logo=adminlte&logoColor=white)](https://adminlte.io)
 [![Docker Support](https://img.shields.io/badge/Docker-100%25-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
 
-Este é um template **Full Stack** de nível profissional e pronto para uso, ideal como ponto de partida para qualquer nova aplicação. Ele unifica o framework backend **Laravel 12** (PHP 8.4), o banco de dados relacional **PostgreSQL 16**, o servidor de alta performance **Nginx**, e o consagrado painel administrativo **AdminLTE v3** integrado com **Vite 8** para compilação ágil de assets.
+Este é um template **Full Stack** de nível profissional e padrão-ouro, projetado com foco estrito em **segurança avançada, performance e escalabilidade**. Ele combina o framework **Laravel 13** (PHP 8.4), banco de dados relacional **PostgreSQL 16**, pool de conexões **PgBouncer**, proxy reverso e terminador SSL **Nginx**, controle de acesso granular **Spatie Permissions (RBAC)** e o painel administrativo **AdminLTE v4** integrado com **Vite** para compilação ágil de assets.
 
-Tudo é orquestrado sob a stack Docker **`lnx-zero`**, garantindo um ambiente isolado, idêntico ao de produção e configurável com poucos comandos.
+Toda a infraestrutura é orquestrada através do Docker, garantindo um ambiente isolado, robusto e idêntico ao de produção.
+
+---
+
+## 🔒 Ecossistema e Recursos de Segurança (Foco em Defesa)
+
+Este projeto foi fortalecido contra as principais ameaças de segurança web (OWASP Top 10):
+
+### 1. Prevenção de Ataques XSS (Cross-Site Scripting)
+* **Middleware Global `SanitizeInput`**: Limpa recursivamente todos os dados recebidos via requisição HTTP (`GET`, `POST`, `PUT`, `PATCH`), removendo tags HTML indesejadas (`strip_tags`) e neutralizando caracteres especiais (`htmlspecialchars`), impedindo o armazenamento ou exibição de payloads maliciosos.
+* **Escaping de Saída**: Utilização sistemática da sintaxe de exibição segura do Blade (`{{ $data }}`) que aplica sanitização automática antes da renderização.
+
+### 2. Prevenção contra Ataques de Força Bruta
+* **Rate Limiting no Login (Laravel Breeze)**: Proteção nativa no endpoint `/login` baseada em limites de tentativas (Throttling). Bloqueia temporariamente o IP do atacante após tentativas falhas sucessivas.
+* **Sessões Criptografadas**: As sessões do usuário são protegidas por criptografia forte no banco de dados e cookies definidos como `Secure` e `HttpOnly`.
+
+### 3. Isolamento de Rede e Proteção do Banco de Dados
+* **Rede Interna Docker Isolada**: O contêiner do PostgreSQL (`lnx-zero-db`) e do PgBouncer (`lnx-zero-bouncer`) rodam em uma subrede interna isolada (`lnx-zero-network`). **Nenhuma porta do banco de dados é exposta para o host físico**. O Laravel se comunica com o banco usando conexões internas privadas através do PgBouncer.
+* **Pool de Conexões PgBouncer**: Protege o PostgreSQL contra o esgotamento de memória por excesso de conexões órfãs ou ataques de Negação de Serviço (DoS) voltados ao banco.
+
+### 4. Endurecimento do Servidor Web (Nginx e PHP)
+* **SSL/TLS Nativo**: Configuração completa HTTPS (porta `8443` local) utilizando criptografia moderna (TLS v1.2/v1.3) para proteger dados em trânsito.
+* **Ocultação de Assinaturas (Versões)**: Nginx configurado com `server_tokens off;` e PHP com `expose_php = Off` para impedir a exposição das versões do servidor físico e do interpretador para agentes externos.
+* **Cabeçalhos de Segurança Rígidos**:
+  * `Content-Security-Policy (CSP)`: Impede a execução de scripts maliciosos injetados e limita o carregamento de fontes e mídias a origens autorizadas.
+  * `X-Frame-Options (SAMEORIGIN)`: Proteção contra ataques de Clickjacking.
+  * `X-Content-Type-Options (nosniff)`: Impede farejamento (sniffing) de MIME-types.
+  * `Referrer-Policy` e `Permissions-Policy`.
+
+### 5. Bloqueio de Scanners e Ataques via Host (Fail2Ban)
+* **Integração com Fail2Ban**: Mapeamento dos logs de acesso do Nginx para monitoramento em tempo real no servidor hospedeiro. Scripts maliciosos ou crawlers varrendo diretórios sensíveis (como `.env`, `/wp-admin`, `/setup.php`) são banidos diretamente nas regras de firewall (`iptables` do host).
+
+### 6. Auditoria de Segurança e Qualidade de Código (CI/CD)
+* **Larastan (PHPStan)**: Análise estática de código configurada no nível 5 para evitar brechas geradas por tipagem fraca ou lógica inconsistente.
+* **Composer Audit**: Varredura automática das dependências do PHP no `composer.lock` contra CVEs conhecidas antes do build.
+* **Workflow GitHub Actions com TruffleHog**: Scanner automático executado no pipeline para impedir o vazamento acidental de chaves de API, credenciais ou segredos no histórico de commits do Git.
 
 ---
 
 ## 🛠️ Arquitetura da Stack (`lnx-zero`)
 
-A infraestrutura é dividida em três serviços principais orquestrados via `docker-compose.yml`:
+A infraestrutura é dividida nos seguintes serviços principais orquestrados via `docker-compose.yml`:
 
 | Serviço | Nome do Container | Imagem Base | Descrição |
 | :--- | :--- | :--- | :--- |
-| **`app`** | `lnx-zero-app` | `php:8.4-fpm-alpine` | Container contendo o PHP 8.4, extensões necessárias (`pdo_pgsql`, `zip`, `gd`, etc.), Composer e Node.js/NPM para build de assets. |
-| **`web`** | `lnx-zero-web` | `nginx:alpine` | Servidor Nginx que serve os arquivos públicos do Laravel e atua como proxy reverso para o container `app`. |
-| **`db`** | `lnx-zero-db` | `postgres:16-alpine` | Banco de dados relacional PostgreSQL 16 com persistência de dados em volume Docker dedicado. |
+| **`app`** | `lnx-zero-app` | `php:8.4-fpm-alpine` | Container PHP 8.4-FPM otimizado com Composer, Node.js e extensões PostgreSQL. |
+| **`web`** | `lnx-zero-web` | `nginx:alpine` | Servidor Nginx atuando como Proxy Reverso e Terminador SSL. |
+| **`pgbouncer`**| `lnx-zero-bouncer`| `edoburu/pgbouncer` | Pooler de conexão PostgreSQL para otimizar conexões e proteger a CPU do banco. |
+| **`db`** | `lnx-zero-db` | `postgres:16-alpine` | Banco de dados PostgreSQL 16 interno e protegido contra acessos externos. |
 
 ---
 
 ## 🚦 Portas e URLs Locais
 
-Para evitar conflitos com outros projetos locais ou bancos de dados em execução na máquina hospedeira, as portas externas foram customizadas:
+As portas de desenvolvimento local são mapeadas da seguinte forma:
 
-* **Aplicação Web (Nginx)**: `http://localhost:8090`
-* **Banco de Dados (PostgreSQL)**: `localhost:54321`
-
----
-
-## 📦 Estrutura de Pastas de Infraestrutura
-
-```text
-d:/00Suporte/template/
-├── docker/
-│   ├── php/
-│   │   ├── Dockerfile       # Definição da imagem PHP 8.4-FPM + Composer + Node.js
-│   │   └── php.ini          # Configurações otimizadas de PHP para desenvolvimento
-│   └── nginx/
-│       └── default.conf     # Configurações de rotas e proxy reverso do Nginx
-├── docker-compose.yml       # Orquestração de serviços da stack lnx-zero
-└── [Arquivos do Laravel]
-```
+* **Aplicação HTTPS**: `https://localhost:8443` (Redirecionamento automático a partir da porta `http://localhost:8090`).
+* **Banco de Dados (Postgres)**: Fechado para acesso externo direto. Mapeado apenas internamente para maior segurança.
 
 ---
 
 ## 🚀 Como Executar o Projeto
 
-Siga os passos abaixo para colocar o ambiente em execução do zero:
+Siga os passos abaixo para subir a aplicação em minutos:
 
-### 1. Clonar o Repositório e Acessar a Pasta
-```bash
-git clone https://github.com/jorgyvanlima/laravel-adminlte-postgres.git
-cd laravel-adminlte-postgres
-```
-
-### 2. Configurar o Arquivo de Ambiente (`.env`)
-Copie o arquivo `.env.example` para `.env`:
+### 1. Configurar o Arquivo de Ambiente (`.env`)
+Copie o arquivo `.env` a partir do template pré-configurado:
 ```bash
 cp .env.example .env
 ```
-> [!IMPORTANT]
-> O arquivo `.env` já vem pré-configurado por padrão para apontar para os serviços Docker internos (host `db` e porta `5432` interna do container). Não altere as credenciais de banco de dados no `.env` a menos que altere as variáveis de ambiente equivalentes no `docker-compose.yml`.
 
-### 3. Subir os Containers Docker
-Inicie a criação das imagens e inicialização dos containers em segundo plano (detached mode):
+### 2. Gerar os Certificados SSL Autoassinados para Desenvolvimento
+Execute o script incluído para gerar as chaves SSL na pasta do Nginx:
+```bash
+./docker/nginx/generate-ssl.sh
+```
+
+### 3. Subir a Stack Docker
+Inicie os contêineres em segundo plano:
 ```bash
 docker compose up -d --build
 ```
 
 ### 4. Instalar Dependências do PHP (Composer)
-Instale os pacotes e dependências backend do Laravel:
 ```bash
 docker compose exec app composer install
 ```
 
-### 5. Gerar a Chave da Aplicação
-Gere a chave criptográfica única do Laravel:
+### 5. Gerar a Chave da Aplicação Laravel
 ```bash
 docker compose exec app php artisan key:generate
 ```
 
-### 6. Ajustar Permissões de Pastas
-Para garantir que o servidor web possa ler e escrever nas pastas de cache e logs, conceda as devidas permissões:
+### 6. Executar Migrações e Alimentar o Banco de Dados (Seeders)
+Cria as tabelas do sistema, do Spatie Permissions e popula com os usuários e papéis de acesso:
 ```bash
-docker compose exec app chmod -R 777 storage bootstrap/cache
+docker compose exec app php artisan migrate:fresh --seed
 ```
 
-### 7. Executar as Migrações do Banco de Dados
-Crie as tabelas iniciais e a estrutura do banco PostgreSQL:
+### 7. Instalar e Compilar Assets Frontend (Vite)
 ```bash
-docker compose exec app php artisan migrate
-```
-
-### 8. Instalar e Compilar os Assets Frontend (Vite)
-Instale as dependências do Node.js (AdminLTE, jQuery, Bootstrap, FontAwesome) e compile os assets para produção:
-```bash
-docker compose exec app npm install
+docker compose exec app npm install --legacy-peer-deps
 docker compose exec app npm run build
 ```
 
-Pronto! Agora a aplicação estará disponível em:
-* **Página de Login**: [http://localhost:8090/login](http://localhost:8090/login)
-* **Painel Principal**: [http://localhost:8090/dashboard](http://localhost:8090/dashboard)
+Pronto! Acesse a aplicação de forma segura em: **[https://localhost:8443/login](https://localhost:8443/login)**
 
 ---
 
-## 🔐 Credenciais Padrão do Banco de Dados
+## 👥 Papéis e Acesso Padrão (RBAC)
 
-As configurações de conexão no `.env` mapeiam diretamente para os parâmetros definidos no container do PostgreSQL:
+O banco de dados vem pré-populado com os seguintes usuários para testes do Controle de Acesso Baseado em Regras (RBAC):
 
-* **Conexão**: `pgsql`
-* **Host**: `db` (interno da rede Docker)
-* **Porta Interna**: `5432` (mapeada para a porta `54321` do host físico)
-* **Banco de Dados**: `laravel`
-* **Usuário**: `postgres`
-* **Senha**: `postgres`
+| Usuário | Senha | Função / Papel | Permissões associadas |
+| :--- | :--- | :--- | :--- |
+| **`admin@lnxzero.dev`** | `password` | **Admin** | Permissão total de sistema (`manage stack`, `manage users`, etc.) |
+| **`manager@lnxzero.dev`**| `password` | **Manager** | Acesso ao dashboard e edição de artigos (`view dashboard`, `edit articles`) |
+| **`seller@lnxzero.dev`** | `password` | **Seller** | Acesso exclusivo ao dashboard comum (`view dashboard`) |
 
 ---
 
-## 🎨 Integração do AdminLTE v3 no Laravel
+## ⚔️ Integrando o Fail2Ban (No Servidor Hospedeiro)
 
-O AdminLTE v3 (baseado em Bootstrap 4 e jQuery) foi integrado usando a estrutura nativa de bundling do Laravel com o **Vite 8**:
-* As dependências NPM (`admin-lte`, `bootstrap@4`, `jquery`, `popper.js`, `@fortawesome/fontawesome-free`) são instaladas localmente no container.
-* Os arquivos principais são importados e empacotados em `resources/css/app.css` e `resources/js/app.js`.
-* Foi criado um layout base reutilizável em `resources/views/layouts/admin.blade.php`, que inclui sidebar com navegação dinâmica, barra superior com notificações, rodapé e estrutura responsiva.
-* Duas páginas exemplo já vêm prontas:
-  1. **Dashboard (`dashboard.blade.php`)**: Uma visão geral do sistema com cards informativos e área de conteúdo.
-  2. **Login (`auth/login.blade.php`)**: Página de autenticação limpa e moderna utilizando o design característico do AdminLTE.
+Para habilitar o bloqueio de IPs maliciosos no servidor de produção, configure o Fail2Ban no seu host Linux da seguinte maneira:
+
+1. **Copiar o Filtro**: Copie o arquivo `docker/fail2ban/nginx-badbots.conf` para `/etc/fail2ban/filter.d/nginx-badbots-zero.conf`.
+2. **Copiar o Jail**: Copie o arquivo `docker/fail2ban/jail.local` para `/etc/fail2ban/jail.d/nginx-lnx-zero.local`.
+3. **Mapeamento de Logs**: Certifique-se de que a variável `logpath` no arquivo `nginx-lnx-zero.local` aponta para o arquivo de log de acesso do Nginx mapeado no seu host físico (ex: `/var/lib/docker/volumes/.../_data/access.log` ou logs gravados diretamente).
+4. **Reiniciar o Fail2Ban**:
+```bash
+sudo systemctl restart fail2ban
+sudo fail2ban-client status nginx-badbots-zero
+```
 
 ---
 
 ## ⌨️ Comandos Úteis do Dia a Dia
 
-Sempre execute comandos Artisan ou NPM através do container `app` da stack Docker:
+Sempre execute os comandos internos a partir do container `app`:
 
-### Rodar Migrações ou Criar Models
+### Executar Análise Estática (Larastan)
 ```bash
-docker compose exec app php artisan migrate
-docker compose exec app php artisan make:model NomeDoModel -m
+docker compose exec app composer analyse
 ```
 
-### Servidor de Desenvolvimento Frontend (Vite Hot-Reload)
-Para desenvolver com hot-reload ativo nos estilos e scripts:
+### Executar Auditoria de Vulnerabilidades
+```bash
+docker compose exec app composer security-check
+```
+
+### Executar Testes Automatizados
+```bash
+docker compose exec app php artisan test
+```
+
+### Servidor de Desenvolvimento Frontend (Hot-Reload)
 ```bash
 docker compose exec app npm run dev
-```
-
-### Limpar Caches da Aplicação
-```bash
-docker compose exec app php artisan optimize:clear
-```
-
-### Interagir com o Banco de Dados via CLI
-Se precisar inspecionar o PostgreSQL diretamente por terminal:
-```bash
-docker compose exec db psql -U postgres -d laravel
-```
-
-### Desligar a Infraestrutura
-Para parar e remover os containers e redes criadas pela stack:
-```bash
-docker compose down
 ```
 
 ---

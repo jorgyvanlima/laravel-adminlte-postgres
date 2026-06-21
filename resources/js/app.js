@@ -1,6 +1,7 @@
-import $ from 'jquery';
-import 'bootstrap';
 
-window.$ = window.jQuery = $;
 
-import 'admin-lte';
+import Alpine from 'alpinejs';
+
+window.Alpine = Alpine;
+
+Alpine.start();
